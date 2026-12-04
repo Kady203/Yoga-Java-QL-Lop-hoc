@@ -20,10 +20,25 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
 
+/**
+ * Bộ điều khiển giao diện web của khu vực <b>quản trị</b> (tiền tố {@code /admin}).
+ *
+ * <p>Thuộc phân hệ <b>Quản lý lớp học và lịch học</b> là nhóm phương thức xử lý đường dẫn
+ * {@code /admin/classes...}: xem danh sách và lọc ({@link #listClasses}), mở biểu mẫu tạo
+ * ({@link #createClassForm}), lưu lớp mới ({@link #saveClass}), xem chi tiết ({@link #classDetail}),
+ * mở biểu mẫu sửa ({@link #editClassForm}), lưu chỉnh sửa ({@link #updateClass}) và xóa
+ * ({@link #deleteClass}). Các phương thức còn lại (tổng quan, đăng ký, giáo viên, học viên, điểm danh,
+ * đánh giá) thuộc phân hệ khác và được giữ nguyên.
+ *
+ * <p>Các thao tác ghi dữ liệu theo mẫu Post-Redirect-Get: xử lý xong thì chuyển hướng
+ * ({@code redirect:}) về trang danh sách và truyền thông báo bằng {@link RedirectAttributes}.
+ * Quyền truy cập {@code /admin/**} (chỉ ADMIN) được khai báo ở {@code SecurityConfig}.
+ */
 @Controller
 @RequestMapping("/admin")
 public class AdminWebController {
 
+    // Các kho dữ liệu và dịch vụ được Spring tiêm vào qua hàm khởi tạo
     private final ClassRepository classes;
     private final TeacherRepository teachers;
     private final CustomerRepository customers;
@@ -57,6 +72,12 @@ public class AdminWebController {
         return "redirect:/admin/dashboard";
     }
 
+    /**
+     * Lấy tài khoản đang đăng nhập từ ngữ cảnh bảo mật của Spring Security
+     * (tìm theo email hoặc tên đăng nhập) để truyền sang giao diện qua thuộc tính {@code currentUser}.
+     *
+     * @return tài khoản đang đăng nhập; {@code null} nếu chưa đăng nhập hoặc không tìm thấy
+     */
     private User getAuthenticatedUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
@@ -482,7 +503,23 @@ public class AdminWebController {
         return "redirect:/admin/registrations/" + id;
     }
 
-    // Classes Management with Search & Filter
+    /**
+     * Danh sách lớp học có tìm kiếm và lọc. GET {@code /admin/classes}.
+     *
+     * <p>Lấy toàn bộ lớp bằng {@code findAll()} rồi lọc trong bộ nhớ; mọi điều kiện đều không bắt buộc
+     * và được kết hợp theo phép AND:
+     * <ul>
+     *   <li>{@code q}: từ khóa, không phân biệt hoa thường, khớp một phần với tên, địa điểm hoặc mô tả;</li>
+     *   <li>{@code teacher_id}: chỉ lấy lớp của giáo viên có mã này (bỏ qua nếu rỗng hoặc không dương);</li>
+     *   <li>{@code lich_hoc}: chuỗi lịch học chứa giá trị này, không phân biệt hoa thường.</li>
+     * </ul>
+     *
+     * @param q         từ khóa tìm kiếm
+     * @param teacherId mã giáo viên cần lọc
+     * @param lichHoc   chuỗi lịch học cần lọc
+     * @param model     mô hình dữ liệu cho mẫu giao diện
+     * @return tên mẫu {@code admin/classes}
+     */
     @GetMapping("/classes")
     public String listClasses(@RequestParam(value = "q", required = false) String q,
                               @RequestParam(value = "teacher_id", required = false) Long teacherId,
@@ -515,6 +552,12 @@ public class AdminWebController {
         return "admin/classes";
     }
 
+    /**
+     * Mở biểu mẫu tạo lớp mới. GET {@code /admin/classes/create}.
+     * Nạp danh sách giáo viên để quản trị viên chọn giáo viên phụ trách.
+     *
+     * @return tên mẫu {@code admin/class_create}
+     */
     @GetMapping("/classes/create")
     public String createClassForm(Model model) {
         model.addAttribute("teachers", teachers.findAll());
@@ -522,6 +565,28 @@ public class AdminWebController {
         return "admin/class_create";
     }
 
+    /**
+     * Lưu lớp mới. POST {@code /admin/classes/create}.
+     *
+     * <p>Nhận các trường của biểu mẫu, chuyển chuỗi giờ và ngày sang {@link LocalTime},
+     * {@link LocalDate} (định dạng chuẩn ISO: {@code HH:mm}, {@code yyyy-MM-dd}) rồi lưu bằng
+     * {@code classes.save}. Phương thức chưa kiểm tra tính hợp lệ nghiệp vụ (ví dụ ngày kết thúc
+     * sau ngày khai giảng); dữ liệu sai định dạng gây ngoại lệ và lớp không được tạo.
+     *
+     * @param name        tên lớp
+     * @param teacherId   mã giáo viên phụ trách
+     * @param lichHoc     lịch học trong tuần
+     * @param startTime   giờ bắt đầu (HH:mm)
+     * @param endTime     giờ kết thúc (HH:mm)
+     * @param startDate   ngày khai giảng (yyyy-MM-dd)
+     * @param endDate     ngày kết thúc (yyyy-MM-dd)
+     * @param quantity    sĩ số tối đa
+     * @param price       học phí
+     * @param location    địa điểm (không bắt buộc)
+     * @param description mô tả (không bắt buộc)
+     * @param flash       nơi đặt thông báo thành công cho trang sau khi chuyển hướng
+     * @return chuyển hướng về {@code /admin/classes}
+     */
     @PostMapping("/classes/create")
     public String saveClass(@RequestParam("name") String name,
                             @RequestParam("teacher_id") Long teacherId,
@@ -553,6 +618,13 @@ public class AdminWebController {
         return "redirect:/admin/classes";
     }
 
+    /**
+     * Xem chi tiết một lớp. GET {@code /admin/classes/{id}}.
+     * Nạp thông tin lớp và danh sách đơn đăng ký của lớp ({@code findByClassId}).
+     *
+     * @param id mã lớp
+     * @return tên mẫu {@code admin/class_detail}; chuyển hướng về danh sách nếu lớp không tồn tại
+     */
     @GetMapping("/classes/{id}")
     public String classDetail(@PathVariable Long id, Model model) {
         YogaClass c = classes.findById(id).orElse(null);
@@ -565,6 +637,12 @@ public class AdminWebController {
         return "admin/class_detail";
     }
 
+    /**
+     * Mở biểu mẫu sửa lớp, điền sẵn dữ liệu hiện tại. GET {@code /admin/classes/{id}/edit}.
+     *
+     * @param id mã lớp cần sửa
+     * @return tên mẫu {@code admin/class_edit}; chuyển hướng về danh sách nếu lớp không tồn tại
+     */
     @GetMapping("/classes/{id}/edit")
     public String editClassForm(@PathVariable Long id, Model model) {
         YogaClass c = classes.findById(id).orElse(null);
@@ -576,6 +654,15 @@ public class AdminWebController {
         return "admin/class_edit";
     }
 
+    /**
+     * Lưu chỉnh sửa lớp. POST {@code /admin/classes/{id}/edit}.
+     * Tìm lớp theo mã, ghi đè toàn bộ các trường bằng giá trị từ biểu mẫu rồi lưu.
+     * Cách xử lý chuyển đổi giờ, ngày giống {@link #saveClass}. Nếu lớp không còn tồn tại thì
+     * không làm gì và chỉ chuyển hướng về danh sách.
+     *
+     * @param id mã lớp cần sửa (các tham số còn lại như {@link #saveClass})
+     * @return chuyển hướng về {@code /admin/classes}
+     */
     @PostMapping("/classes/{id}/edit")
     public String updateClass(@PathVariable Long id,
                               @RequestParam("name") String name,
@@ -609,6 +696,17 @@ public class AdminWebController {
         return "redirect:/admin/classes";
     }
 
+    /**
+     * Xóa lớp. POST {@code /admin/classes/{id}/delete}.
+     *
+     * <p>Xóa theo thứ tự: đánh giá của lớp, đơn đăng ký của lớp, rồi lớp, để không vi phạm
+     * khóa ngoại. Các lệnh xóa chưa nằm trong cùng một giao dịch ({@code @Transactional});
+     * nếu một bước lỗi thì các bước trước đó có thể đã được thực hiện.
+     * Khi có ngoại lệ, đặt thông báo lỗi và vẫn chuyển hướng về danh sách.
+     *
+     * @param id mã lớp cần xóa
+     * @return chuyển hướng về {@code /admin/classes}
+     */
     @PostMapping("/classes/{id}/delete")
     public String deleteClass(@PathVariable Long id, RedirectAttributes flash) {
         try {
@@ -862,6 +960,7 @@ public class AdminWebController {
         return "redirect:/admin/classes";
     }
 
+    /** Màn hình điểm danh của lớp (thuộc phân hệ điểm danh). */
     @GetMapping("/classes/{id}/attendance")
     public String classAttendance(@PathVariable Long id, Model model) {
         YogaClass c = classes.findById(id).orElse(null);
@@ -901,6 +1000,7 @@ public class AdminWebController {
         return "redirect:/admin/classes";
     }
 
+    /** Màn hình đánh giá của lớp (thuộc phân hệ đánh giá). */
     @GetMapping("/classes/{id}/reviews")
     public String classReviews(@PathVariable Long id, Model model) {
         YogaClass c = classes.findById(id).orElse(null);

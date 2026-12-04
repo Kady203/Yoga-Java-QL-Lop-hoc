@@ -1,3 +1,39 @@
+# Yoga-Java-QL-Lop-hoc – Phần cá nhân: Quản lý lớp học và lịch học
+
+Kho này chứa mã nguồn hệ thống **VITA Yoga Center** (Java 17, Spring Boot 3.4.11, Spring Data JPA, Spring Security 6, Thymeleaf, MySQL). Nhánh `main` giữ nguyên mã gốc; nhánh `quan-ly-lop-hoc` bổ sung **chú thích tiếng Việt** cho phần chức năng cá nhân **Quản lý lớp học và lịch học** (tạo, xem, tìm kiếm/lọc, sửa, xóa lớp; giáo viên xem lớp phụ trách). Việc bổ sung chỉ gồm chú thích và định dạng lại mã; **logic xử lý không thay đổi**.
+
+## Các tệp thuộc phần cá nhân
+
+| Tệp | Vai trò |
+|---|---|
+| `controller/AdminWebController.java` | Phần `/admin/classes...`: `listClasses`, `createClassForm`, `saveClass`, `classDetail`, `editClassForm`, `updateClass`, `deleteClass` |
+| `controller/TeacherWebController.java` | Giáo viên xem lớp phụ trách: `dashboard`, `classDetail`, `getCurrentTeacher` |
+| `controller/AdminApiController.java` | API REST `/api/classes` (đọc, tạo, sửa, xóa); đã định dạng lại, mỗi phương thức một khối |
+| `controller/PublicCatalogController.java` | API công khai chỉ đọc `/api/public/classes` |
+| `entity/YogaClass.java` | Thực thể ánh xạ bảng `classes`; `getConfirmedCount`, `getAvailableSlots`, `isFull` |
+| `repository/ClassRepository.java` | Truy cập bảng `classes`; `findByTeacherId` |
+| `repository/RegistrationRepository.java`, `repository/ClassReviewRepository.java` | Chỉ các phương thức theo mã lớp (`findByClassId`, `countByClassIdAndStatus`, `deleteByClassId`) |
+| `security/SecurityConfig.java` | Quy tắc truy cập `/admin/**`, `/teacher/**`, `/api/**` |
+| `config/DataInitializer.java` | Nạp 8 lớp mẫu và 5 giáo viên mẫu |
+| `templates/admin/classes.html`, `class_create.html`, `class_edit.html`, `class_detail.html` | Màn hình danh sách, tạo, sửa, chi tiết lớp |
+| `templates/teacher/dashboard.html` | Màn hình lớp phụ trách của giáo viên |
+| `application.properties`, `application-test.properties` | Cấu hình cổng, MySQL, H2 (hồ sơ `test`) |
+
+Các tệp trong `src/main/java/com/yoga/vita/` được tính từ gốc gói `com.yoga.vita`; các mẫu giao diện nằm trong `src/main/resources/templates/`.
+
+## Chạy nhanh
+
+```bash
+mvn spring-boot:run                                   # cần MySQL tại 127.0.0.1:3306, tài khoản root không mật khẩu
+mvn spring-boot:run -Dspring-boot.run.profiles=test   # chạy bằng H2 trong bộ nhớ, không cần MySQL
+```
+
+Địa chỉ: `http://localhost:8080` – đăng nhập quản trị tại `/admin/login`, danh sách lớp tại `/admin/classes`.
+
+> Lưu ý đã ghi trong báo cáo: API `/api/classes` hiện không yêu cầu đăng nhập (do cấu hình `anyRequest().permitAll()`), và `PUT`/`DELETE` qua API không kiểm tra dữ liệu liên quan. Các điểm này được giữ nguyên, chỉ chú thích rõ trong mã.
+
+---
+
 # VITA Yoga Center - Java Spring Boot
 
 Hệ thống Quản lý và Đào tạo Yoga chuyên nghiệp xây dựng trên nền tảng **Java 17 LTS**, **Spring Boot 3.4.11**, **Spring Data JPA**, **Spring Security 6** và **Thymeleaf**.

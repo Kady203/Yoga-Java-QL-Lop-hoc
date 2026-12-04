@@ -13,6 +13,15 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
 
+/**
+ * Nạp dữ liệu mẫu khi ứng dụng khởi động (tài khoản quản trị, 5 giáo viên, 8 lớp học, học viên
+ * và đơn đăng ký mẫu). Mỗi nhóm chỉ được nạp khi bảng tương ứng còn trống nên có thể chạy lại
+ * nhiều lần mà không nhân đôi dữ liệu.
+ *
+ * <p>Với phân hệ Quản lý lớp học và lịch học, lớp này tạo 8 lớp mẫu (bảng {@code classes}),
+ * gán cho các giáo viên đã nạp; khóa học mẫu bắt đầu từ ngày hiện tại và kéo dài 3 tháng.
+ * Chạy với tham số {@code --reseed} sẽ xóa dữ liệu cũ rồi nạp lại.
+ */
 @Configuration
 public class DataInitializer implements CommandLineRunner {
 
@@ -212,6 +221,13 @@ public class DataInitializer implements CommandLineRunner {
         }
     }
 
+    /**
+     * Tạo và lưu một lớp mẫu: ngày khai giảng là hôm nay, ngày kết thúc sau 3 tháng.
+     *
+     * @param schedule chuỗi lịch học trong tuần, ví dụ "Thứ 2 - 4 - 6"
+     * @param qty      sĩ số tối đa
+     * @param price    học phí (chuỗi số, đổi sang BigDecimal)
+     */
     private void createClass(String name, Long teacherId, String schedule, LocalTime start, LocalTime end, int qty, String price, String loc, String desc) {
         YogaClass c = new YogaClass();
         c.setName(name);

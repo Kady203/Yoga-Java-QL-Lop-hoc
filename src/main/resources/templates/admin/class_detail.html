@@ -1,4 +1,12 @@
 <!DOCTYPE html>
+<!--/*
+  MÀN HÌNH: Chi tiết lớp học - dùng chung cho quản trị viên và giáo viên.
+  Bộ điều khiển: AdminWebController.classDetail (GET /admin/classes/{id})
+                 TeacherWebController.classDetail (GET /teacher/classes/{id}).
+  Dữ liệu từ mô hình: class (lớp), registrations (danh sách đơn đăng ký của lớp), currentUser.
+  Phân quyền hiển thị: khi currentUser.role là teacher thì ẩn liên kết Chỉnh sửa, liên kết quản lý đơn
+                      đăng ký và thẻ giáo viên; các liên kết điểm danh, đánh giá và quay lại trỏ sang /teacher/...
+*/-->
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -75,6 +83,7 @@
                         Chưa có học viên nào đăng ký lớp học này.
                     </div>
 
+                    <!--/* Danh sách đơn đăng ký của lớp (trạng thái CONFIRMED, PENDING, CANCELLED); hiển thị thông báo trống khi chưa có đơn */-->
                     <table th:if="${!#lists.isEmpty(registrations)}" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 14px;">
                         <thead>
                             <tr style="border-bottom: 2px solid #e2ece9; color: #64748b;">

@@ -1,4 +1,13 @@
 <!DOCTYPE html>
+<!--/*
+  MÀN HÌNH: Tạo lớp học mới (quản trị viên).
+  Bộ điều khiển: AdminWebController.createClassForm (GET /admin/classes/create) mở biểu mẫu;
+                 AdminWebController.saveClass (POST /admin/classes/create) lưu lớp.
+  Dữ liệu từ mô hình: teachers (hộp chọn giáo viên), currentUser.
+  Các trường gửi lên: name, teacher_id, lich_hoc, start_time, end_time, start_date, end_date, quantity, price,
+                      location, description. Thuộc tính required của HTML chỉ kiểm tra ở trình duyệt;
+                      máy chủ chưa kiểm tra lại.
+*/-->
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -22,6 +31,7 @@
         <div style="background: white; border-radius: 14px; padding: 35px; box-shadow: 0 2px 15px rgba(0,0,0,0.05); border: 1px solid #e2ece9;">
             <h1 style="color: #10372f; font-size: 22px; margin-top: 0; margin-bottom: 25px;">Tạo lớp học Yoga mới</h1>
 
+            <!--/* Biểu mẫu tạo lớp: gửi POST tới /admin/classes/create */-->
             <form method="POST" th:action="@{/admin/classes/create}">
                 <div style="margin-bottom: 18px;">
                     <label style="display: block; font-weight: 600; color: #10372f; margin-bottom: 6px;">Tên lớp học *</label>
